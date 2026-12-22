@@ -1,0 +1,41 @@
+{
+  "name": "left-hanging",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev -p 3055",
+    "engine": "inngest-cli dev -u http://localhost:3055/api/inngest --no-discovery",
+    "build": "next build",
+    "start": "next start -p 3055",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/unit.test.ts",
+    "test:primitives": "tsx tests/primitives.ts",
+    "postinstall": "node scripts/copy-wasm.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "inngest": "^4.28.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "inngest-cli": "^1.59.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "inngest": {
+      "zod": "$zod"
+    }
+  }
+}
