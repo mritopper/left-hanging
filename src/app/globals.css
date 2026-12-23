@@ -31,6 +31,9 @@ button { font: inherit; cursor: pointer; }
 .caption { z-index: 3; text-align: center; padding: 0 20px; margin: clamp(0px, 1.5svh, 20px) auto 0; max-width: 900px; min-height: 150px; }
 .caption h1 { font-size: clamp(32px, 5.4vw, 72px); line-height: 1.04; text-wrap: balance; }
 .caption > p { font-size: clamp(17px, 1.7vw, 22px); font-weight: 500; margin: 12px auto 0; max-width: 34em; text-wrap: balance; }
+.rules { list-style: none; counter-reset: rule; padding: 0; margin: 24px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 760px; text-align: left; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.rules li { counter-increment: rule; display: flex; gap: 12px; }
+.rules li::before { content: counter(rule); font-family: var(--display), sans-serif; font-weight: 400; font-size: 32px; line-height: 0.8; color: var(--them); }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
 .choices small { flex-basis: 100%; font-size: 15px; }
 .primary, .secondary { border-radius: 999px; padding: 13px 24px; font-weight: 700; border: 2px solid var(--ink); }
@@ -120,6 +123,10 @@ footer p + p { margin-top: 12px; }
   .stage[data-phase="windup"] .slot, .stage[data-phase="swing"] .slot { --x: calc(var(--glove) * 0.62); }
   .slot { top: calc(35% + var(--y) * 42%); }
   .bar nav { gap: 14px; font-size: 14px; }
+  .rules { grid-template-columns: 1fr; gap: 12px; width: fit-content; margin-top: 18px; font-size: 16.5px; }
+  .rules li { align-items: baseline; }
+  .rules li::before { font-size: 22px; line-height: 1; min-width: 20px; }
+  .choices { margin-top: 20px; }
   .stamps { grid-template-columns: repeat(6, 1fr); }
   .stamps a { height: 52px; font-size: 11.5px; }
   .stamps b { font-size: 16px; }
@@ -128,6 +135,13 @@ footer p + p { margin-top: 12px; }
   .how li { grid-template-columns: 44px minmax(0, 1fr); }
   .how pre { grid-column: 2; }
   .num { font-size: 26px; }
+}
+/* Short screens: the rules matter more than the waiting hand. */
+@media (max-height: 780px) {
+  .stage[data-mode="choose"] .you.resting { top: 92%; }
+}
+@media (max-height: 760px) and (max-width: 760px) {
+  .stage[data-mode="choose"] .you.resting { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -156,13 +156,13 @@ export function Stage() {
     line = "Keep your hand up. We start the moment one frees up.";
   } else if (mode === "camera") {
     title = "Raise your hand";
-    line = "Open palm, facing the camera. Then keep it there.";
+    line = "Open palm, facing the camera. Keep it up until you are told to move it.";
   } else if (mode === "hold") {
     title = "Press and hold";
-    line = "Hold anywhere on the blue, or hold the space bar. Letting go lowers your hand.";
+    line = "Hold the blue and slide up or down when told. Or hold the space bar and use the arrow keys.";
   } else {
     title = "Raise your hand for a high five";
-    line = "Twelve departments will arrange it. Please keep your arm up until they get back to you.";
+    line = "With a stranger, arranged by twelve departments.";
   }
 
   return (
@@ -205,6 +205,13 @@ export function Stage() {
       <div className="caption" aria-live="polite">
         <h1>{title}</h1>
         <p>{line}</p>
+        {mode === "choose" && (
+          <ol className="rules" aria-label="How to play">
+            <li>Raise your hand.</li>
+            <li>Wait for a stranger to raise theirs.</li>
+            <li>Move up high or down low when told. SMACK!</li>
+          </ol>
+        )}
         {mode === "choose" && (
           <div className="choices">
             <button type="button" className="primary" onClick={startCamera}>
