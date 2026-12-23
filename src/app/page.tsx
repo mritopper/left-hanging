@@ -27,8 +27,8 @@ export default function Page() {
         <footer>
           <h3>In the interest of transparency</h3>
           <p>
-            The glove printer jams once and the Department of Aim misses twice, every time, on purpose. The errors and
-            the retries are real. The mechanical hand is not a person and never claims to be.
+            The glove printer always jams once and the Department of Aim always misses twice. That is an act. Every
+            line you read was still sent by a real step in a real run. The mechanical hand is not a person and never claims to be.
           </p>
           <p>
             Your video stays in your browser. What gets sent is 21 dots that outline your hand, so that the person you

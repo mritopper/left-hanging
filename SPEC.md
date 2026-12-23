@@ -12,7 +12,7 @@
 
 **Must work in a crowd.** Two people with raised hands on different computers meet each other.
 
-**Honesty rules:** every line on screen is published by a real Inngest run. The failures in glove printing and aim are scripted, but they are real thrown errors and real retries. The mechanical hand is never presented as a person.
+**Honesty rules:** every line on screen is published by a real Inngest run. The printer jam and the bad aim are an act, and the page says so. They don't throw, because a retry holds a concurrency slot for about 30 seconds. The mechanical hand is never presented as a person.
 
 **Privacy:** video never leaves the device. Only 21 hand points and an open-palm/fist label are sent.
 
@@ -20,9 +20,9 @@
 
 | Day | Primitive | Job here |
 |---|---|---|
-| 1 | Durable steps | Hand measured once, though the glove printer jams afterwards |
+| 1 | Durable steps | Hand measured once, however often the run stops and starts |
 | 2 | Fail fast | A fist is refused with no retries |
-| 3 | Invoke | Department of Aim is its own function with ten retries |
+| 3 | Invoke | Department of Aim is its own function with its own run |
 | 4 | Wait for event | Waits for another human's palm |
 | 5 | Sleep and cancel | Wind-up pause; lowering your hand cancels the run |
 | 6 | Concurrency keys | One knock at a time per corridor |

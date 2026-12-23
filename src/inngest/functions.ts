@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { experiment, NonRetriableError, RetryAfterError } from "inngest";
+import { experiment, NonRetriableError } from "inngest";
 import { createScorer } from "inngest/experimental";
 import { z } from "zod";
 import { CORRIDOR_NAMES, CORRIDORS, type Cue, type Zone } from "@/lib/types";
@@ -82,27 +82,32 @@ export const fileHand = inngest.createFunction(
   },
 );
 
-// Day 3 · Invoke. The flakiest department gets its own function and its own ten retries.
+// Day 3 · Invoke. The flakiest department gets its own function, so its problems stay its own.
+// The misses are an act and never throw. A step that fails and retries holds its concurrency slot for
+// about 30 seconds, and the free plan has five, so two hands with real errors froze the whole building.
 export const departmentOfAim = inngest.createFunction(
   { id: "department-of-aim", retries: 10, triggers: [aimRequested] },
-  async ({ event, step, attempt, runId }) => {
+  async ({ event, step, runId }) => {
     const { fiveId, handId } = event.data;
-    return step.run("take-aim", async () => {
-      const misses = ["your forehead", "a houseplant"];
-      const missed = misses[attempt];
-      await report([handId], {
-        fiveId,
-        runId,
-        key: `aim-${attempt}`,
-        days: missed ? [] : [3],
-        dept: "Department of Aim",
-        line: missed
-          ? `Aimed at ${missed}. Trying again.`
-          : `Hand located on attempt ${attempt + 1} of 11. Nobody else was disturbed.`,
+    const targets = ["your forehead", "a houseplant", "your hand"];
+    for (const [i, target] of targets.entries()) {
+      const hit = i === targets.length - 1;
+      await step.run(`take-aim-${i + 1}`, async () => {
+        await report([handId], {
+          fiveId,
+          runId,
+          key: `aim-${i}`,
+          days: hit ? [3] : [],
+          dept: "Department of Aim",
+          line: hit
+            ? `Hand located on attempt ${i + 1}. Nobody else was disturbed.`
+            : `Aimed at ${target}. Trying again.`,
+        });
+        return { target };
       });
-      if (missed) throw new RetryAfterError(`Aimed at ${missed}`, "1s");
-      return { attempts: attempt + 1 };
-    });
+      if (!hit) await step.sleep(`compose-yourself-${i + 1}`, "1s");
+    }
+    return { attempts: targets.length };
   },
 );
 
@@ -162,7 +167,6 @@ export const arrangeHighFive = inngest.createFunction(
   {
     id: "arrange-high-five",
     triggers: [handRaised],
-    // No concurrency limit here: the glove printer retries on purpose, and see knockOnCorridor.
     priority: { run: "event.data.seniority" },
     // Day 5 · Cancel. Lower your hand and pretend you were fixing your hair.
     cancelOn: [
@@ -188,7 +192,7 @@ export const arrangeHighFive = inngest.createFunction(
       );
     },
   },
-  async ({ event, step, group, defer, attempt, runId }) => {
+  async ({ event, step, group, defer, runId }) => {
     const hand = event.data;
     const { fiveId, handId } = hand;
 
@@ -199,7 +203,8 @@ export const arrangeHighFive = inngest.createFunction(
       }
     });
 
-    // Day 1 · Durable steps. Measured once, however often the printer jams below.
+    // Day 1 · Durable steps. This function is run again from the top after every pause below, and the
+    // random number never changes, because the step that picked it only ever ran once.
     const file = await step.run("measure", async () => {
       const serial = randomInt(1000, 10000);
       await report([handId], {
@@ -211,20 +216,26 @@ export const arrangeHighFive = inngest.createFunction(
       });
       return { serial };
     });
-    await step.run("print-glove", async () => {
-      const jammed = attempt === 0;
-      await report([handId], {
+    await step.run("print-glove", () =>
+      report([handId], {
         fiveId,
         runId,
-        key: `glove-${attempt}`,
-        days: jammed ? [] : [1],
+        key: "glove-jammed",
         dept: "Glove Printing",
-        line: jammed
-          ? "The printer has jammed."
-          : `Unjammed. Glove printed for hand No. ${file.serial}. It was not measured again.`,
-      });
-      if (jammed) throw new RetryAfterError("Glove printer jammed", "1s");
-    });
+        line: "The printer has jammed.",
+      }),
+    );
+    await step.sleep("turn-printer-off-and-on", "1s");
+    await step.run("print-glove-again", () =>
+      report([handId], {
+        fiveId,
+        runId,
+        key: "glove-printed",
+        days: [1],
+        dept: "Glove Printing",
+        line: `Unjammed. Glove printed for hand No. ${file.serial}. It was not measured again.`,
+      }),
+    );
 
     await step.invoke("aim", { function: departmentOfAim, data: { fiveId, handId } });
 
@@ -366,8 +377,6 @@ export const arrangeHighFive = inngest.createFunction(
 );
 
 // Days 6, 9 and 10 · One run per corridor, one knock at a time in each, longest-suffering first.
-// Nothing here fails on purpose: on the Dev Server, a retry inside a limit-1 lane holds the lane for
-// about 26 seconds, which would leave the next person hanging for the wrong reason.
 export const knockOnCorridor = inngest.createFunction(
   {
     id: "knock-on-corridor",

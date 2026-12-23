@@ -123,7 +123,7 @@ async function alone() {
   check(
     "Day 1 durable steps",
     serials.length === 1 && jammed >= 1 && printed.includes(serials[0] as string),
-    `measured ${serials.length}x (No. ${serials[0]}), printer jammed ${jammed}x`,
+    `measured ${serials.length}x (No. ${serials[0]}), same number after the printer jammed`,
   );
   const aims = h.notes.filter((n) => n.dept === "Department of Aim");
   const mainRun = h.lines("as claimed")[0]?.runId;
@@ -198,7 +198,22 @@ async function strangers() {
   b.done();
 }
 
-/** Twelve newcomers queue in one corridor, then somebody who has been left hanging before. */
+/** Five people with nobody to meet, a second apart. The free plan runs five steps at once, so slots must be given back. */
+async function crowd() {
+  const took = await Promise.all(
+    Array.from({ length: 5 }, async (_, i) => {
+      await sleep(i * 1000);
+      const h = await new Hand().listen();
+      await h.raise();
+      const at = await h.until("smack", 50_000).then((n) => n.at, () => Infinity);
+      h.done();
+      return (at - h.raisedAt) / 1000;
+    }),
+  );
+  check("Five at once", took.every((s) => s < 35), `hand up to smack: ${took.map((s) => `${s.toFixed(0)}s`).join(" ")}`);
+}
+
+/** Forty newcomers queue in one corridor, then somebody who has been left hanging before. */
 async function queueing() {
   const corridor: Corridor = "east";
   const token = await (await fetch(`${APP}/api/token?corridor=${corridor}`)).json();
@@ -211,14 +226,14 @@ async function queueing() {
     name: "corridor/knock.requested",
     data: { fiveId, handId: uuid(), corridor, round: 1, raisedAt: Date.now(), sentAt: Date.now(), seniority },
   });
-  const newcomers: string[] = Array.from({ length: 12 }, () => uuid());
+  const newcomers: string[] = Array.from({ length: 40 }, () => uuid());
   const veteran: string = uuid();
   await inngest.send(newcomers.map((id) => knock(id, 0)));
   await inngest.send(knock(veteran, 600));
   const mine = () => order.filter((o) => o.fiveId === veteran || newcomers.includes(o.fiveId));
-  for (let i = 0; i < 400 && mine().length < 13; i++) await sleep(50);
+  for (let i = 0; i < 500 && mine().length < 41; i++) await sleep(50);
   const place = mine().findIndex((o) => o.fiveId === veteran) + 1;
-  check("Day 10 priority", place > 0 && place < 13, `sent last of 13, served ${place}`);
+  check("Day 10 priority", place > 0 && place < 41, `sent last of 41, served ${place}`);
   (sub as unknown as { close?: () => void }).close?.();
 }
 
@@ -245,7 +260,7 @@ async function rushHour() {
   for (const h of hands) h.done();
 }
 
-const all = { alone, fist, fixingHair, strangers, ...(LOCAL && { queueing, rushHour }) };
+const all = { alone, fist, fixingHair, strangers, crowd, ...(LOCAL && { queueing, rushHour }) };
 const only = process.argv.slice(2);
 const chosen = Object.entries(all).filter(([name]) => !only.length || only.includes(name));
 const started = Date.now();

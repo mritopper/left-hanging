@@ -23,9 +23,9 @@ All of it is in [`src/inngest/functions.ts`](src/inngest/functions.ts).
 
 | Day | Primitive | What it does here |
 | --- | --- | --- |
-| 1 | Durable steps | Your hand is measured once and given a random number. The glove printer then jams and retries, and the number stays the same. |
+| 1 | Durable steps | Your hand is measured once and given a random number. The run then stops and starts many times, and the number never changes. |
 | 2 | Fail fast | A fist throws `NonRetriableError`. It will still be a fist on the fourth try. |
-| 3 | Invoke | The Department of Aim is its own function with ten retries, because it needs them. |
+| 3 | Invoke | The Department of Aim is its own function with its own run, so its problems stay its own. |
 | 4 | Wait for event | `step.waitForEvent` until somebody else offers a palm. Two rounds of six seconds, then the mechanical hand. |
 | 5 | Sleep and cancel | A three second wind-up. Lower your hand and `cancelOn` ends the run: you were fixing your hair. |
 | 6 | Concurrency keys | One knock at a time per corridor, so a queue in one never blocks another. |
@@ -56,7 +56,7 @@ If two people are both hanging, the newer hand always goes to the older one. The
 ## What is real and what is scripted
 
 - Every department's message is published by the run that did the work. The page shows the run IDs.
-- The glove printer jams once and Aim misses twice, on purpose, every time. The errors and retries are real. They use `RetryAfterError` with one second so that your arm survives.
+- The glove printer always jams once and Aim always misses twice. That is an act: they are ordinary steps that report a failure, not errors that Inngest retries. They used to throw for real, until we found that a failed step keeps its concurrency slot for about 30 seconds while it retries. With five slots on the free plan, two raised hands froze the whole building.
 - Five members of staff always clap.
 - The mechanical hand is labelled as one. “A real person” is only shown when another browser offered its palm.
 

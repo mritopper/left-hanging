@@ -7,8 +7,8 @@ export const DAYS: Day[] = [
     day: 1,
     name: "Durable steps",
     short: "Steps",
-    job: "Your hand is measured once. The glove printer then jams and retries, and nobody measures you again.",
-    code: 'step.run("measure", …)\nstep.run("print-glove", …)',
+    job: "Your hand is measured once and given a random number. The run then stops and starts many times, and the number never changes.",
+    code: 'step.run("measure", …)\nstep.run("print-glove-again", …)',
   },
   {
     day: 2,
@@ -22,7 +22,7 @@ export const DAYS: Day[] = [
     day: 3,
     name: "Invoke",
     short: "Invoke",
-    job: "The Department of Aim misses a lot. It is its own function with ten retries, so its problems stay its own.",
+    job: "The Department of Aim misses a lot. It is its own function with its own run, so its problems stay its own.",
     code: 'step.invoke("aim", {\n  function: departmentOfAim })',
   },
   {
