@@ -105,7 +105,6 @@ export const departmentOfAim = inngest.createFunction(
         });
         return { target };
       });
-      if (!hit) await step.sleep(`compose-yourself-${i + 1}`, "1s");
     }
     return { attempts: targets.length };
   },
@@ -225,7 +224,6 @@ export const arrangeHighFive = inngest.createFunction(
         line: "The printer has jammed.",
       }),
     );
-    await step.sleep("turn-printer-off-and-on", "1s");
     await step.run("print-glove-again", () =>
       report([handId], {
         fiveId,

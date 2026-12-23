@@ -84,7 +84,7 @@ npm run test:primitives   # raises real hands and checks what each primitive did
 
 1. Import the repo in Vercel. No settings to change.
 2. Install the [Inngest integration](https://www.inngest.com/docs/deploy/vercel) for the project. It sets both keys.
-3. Turn off Vercel's Deployment Protection for production, or Inngest can't reach the app.
+3. Register the functions, now and after every push: `curl -X PUT https://your-app.vercel.app/api/inngest`. Going through the public address means Deployment Protection can stay on.
 4. Optionally set `NEXT_PUBLIC_REPO_URL`, then redeploy.
 5. Check it: `APP_URL=https://your-app.vercel.app npm run test:primitives`
 
