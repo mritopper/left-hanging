@@ -1,9 +1,10 @@
+import { corridorChannel, handChannel } from "@/inngest/channels";
 import { inngest } from "@/inngest/client";
 import { contactReported, crowdClapped, handLowered, handWobbled, palmOffered } from "@/inngest/events";
 import { allow } from "@/lib/limit";
 import { actionSchema, seniority, type Action } from "@/lib/types";
 
-function toEvents(a: Action) {
+function toEvents(a: Exclude<Action, { action: "hello" }>) {
   switch (a.action) {
     case "wobble": {
       const { action: _, timesLeftHanging, ...hand } = a;
@@ -49,6 +50,13 @@ export async function POST(request: Request) {
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: "Not a hand" }, { status: 400 });
 
+  if (parsed.data.action === "hello") {
+    // Answered straight away, without a workflow, so it never waits behind somebody's high five.
+    const { to } = parsed.data;
+    const line = "hand" in to ? handChannel(to.hand).hello : corridorChannel(to.corridor).hello;
+    await inngest.realtime.publish(line, { at: Date.now() });
+    return Response.json({ ok: true });
+  }
   await inngest.send(toEvents(parsed.data));
   return Response.json({ ok: true });
 }

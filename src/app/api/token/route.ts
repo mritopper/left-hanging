@@ -12,10 +12,10 @@ export async function GET(request: Request) {
   if (!parsed.success) return Response.json({ error: "Unknown channel" }, { status: 400 });
   const token =
     "hand" in parsed.data
-      ? await getClientSubscriptionToken(inngest, { channel: handChannel(parsed.data.hand), topics: ["note"] })
+      ? await getClientSubscriptionToken(inngest, { channel: handChannel(parsed.data.hand), topics: ["note", "hello"] })
       : await getClientSubscriptionToken(inngest, {
           channel: corridorChannel(parsed.data.corridor),
-          topics: ["call"],
+          topics: ["call", "hello"],
         });
   return Response.json(token, { headers: { "cache-control": "no-store" } });
 }

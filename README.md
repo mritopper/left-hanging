@@ -53,6 +53,8 @@ your hand ─► file-hand (debounce) ─► arrange-high-five
 
 If two people are both hanging, the newer hand always goes to the older one. The older run then cancels the newer one with a `hand/claimed` event, so nobody is promised twice.
 
+Now and then a live connection opens and delivers nothing. So the page says hello on each line first and redials if nobody answers ([`useLine.ts`](src/lib/useLine.ts)).
+
 ## What is real and what is scripted
 
 - Every department's message is published by the run that did the work. The page shows the run IDs.

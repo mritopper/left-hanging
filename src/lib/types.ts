@@ -41,6 +41,10 @@ export const actionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("contact"), fiveId: id, hit: z.boolean() }),
   z.object({ action: z.literal("clap"), fiveId: id, handId: id, claps: z.number().int().min(1).max(20) }),
+  z.object({
+    action: z.literal("hello"),
+    to: z.union([z.strictObject({ hand: id }), z.strictObject({ corridor: z.enum(CORRIDORS) })]),
+  }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 
@@ -84,6 +88,9 @@ export const callSchema = z.object({
   corridor: z.enum(CORRIDORS),
 });
 export type Call = z.infer<typeof callSchema>;
+
+/** Proof that a live connection actually delivers. */
+export const helloSchema = z.object({ at: z.number() });
 
 export const MAX_SENIORITY = 600;
 /** Each time you were left hanging moves you up to two minutes ahead in the queue. */

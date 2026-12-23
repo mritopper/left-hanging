@@ -26,13 +26,25 @@ class Hand {
   private close?: () => void;
 
   async listen() {
-    const token = await (await fetch(`${APP}/api/token?hand=${this.handId}`)).json();
-    const sub = await subscribe(
-      { channel: `hand:${this.handId}`, topics: ["note"], key: token.key, apiBaseUrl: token.apiBaseUrl },
-      (m) => void this.notes.push({ ...(m.data as Note), at: Date.now() }),
-    );
-    this.close = () => (sub as unknown as { close?: () => void }).close?.();
-    return this;
+    // Like the page: say hello, and redial if a connection opens but delivers nothing.
+    for (let dial = 1; dial <= 6; dial++) {
+      const token = await (await fetch(`${APP}/api/token?hand=${this.handId}`)).json();
+      let answered = false;
+      const sub = await subscribe(
+        { channel: `hand:${this.handId}`, topics: ["note", "hello"], key: token.key, apiBaseUrl: token.apiBaseUrl },
+        (m) => {
+          if (m.topic === "hello") answered = true;
+          else this.notes.push({ ...(m.data as Note), at: Date.now() });
+        },
+      );
+      this.close = () => (sub as unknown as { close?: () => void }).close?.();
+      await this.post({ action: "hello", to: { hand: this.handId } });
+      for (let i = 0; i < 50 && !answered; i++) await sleep(50);
+      if (answered) return this;
+      console.log(`      a line opened but delivered nothing, redialling (${dial})`);
+      this.close();
+    }
+    throw new Error("no working line after 6 tries");
   }
   async post(body: object) {
     const res = await fetch(`${APP}/api/hand`, {

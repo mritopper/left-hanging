@@ -1,12 +1,12 @@
 "use client";
 
-import { useRealtime } from "inngest/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { corridorChannel, handChannel } from "@/inngest/channels";
 import { NO_HAND, type Frame } from "./camera";
 import { FIST, MECHANICAL_HAND, OPEN_HAND } from "./hand";
 import { applause, smack } from "./sound";
 import { CORRIDOR_NAMES, CORRIDORS, type Action, type Call, type Corridor, type Note, type Zone } from "./types";
+import { useLine } from "./useLine";
 
 export type Phase =
   | "idle"
@@ -66,12 +66,6 @@ async function post(action: Action) {
   });
   if (!res.ok) throw new Error(res.status === 429 ? "Too many hands from here. Rest your arm for a minute." : "");
 }
-
-const token = (query: string) => async () => {
-  const res = await fetch(`/api/token?${query}`);
-  if (!res.ok) throw new Error("No line to the building");
-  return res.json();
-};
 
 /** Turns hand movements into requests, and what the workflow says back into a scene. */
 export function useHighFive({ lowerAfterMs, ready }: { lowerAfterMs: number; ready: boolean }) {
@@ -356,27 +350,19 @@ export function useHighFive({ lowerAfterMs, ready }: { lowerAfterMs: number; rea
 
   const hand = useMemo(() => handChannel(ids.handId), [ids]);
   const corridor = useMemo(() => corridorChannel(ids.corridor), [ids]);
-  const own = useRealtime({
+  const own = useLine({
     channel: hand,
-    topics: ["note"] as const,
-    token: useMemo(() => token(`hand=${ids.handId}`), [ids]),
+    topic: "note",
+    to: { hand: ids.handId },
     // The free plan has 50 live connections, so only people with a hand to raise get a second one.
     enabled: ready,
-    autoCloseOnTerminal: false,
-    historyLimit: 100,
+    busy: !isResting(session.phase),
   });
-  const others = useRealtime({
-    channel: corridor,
-    topics: ["call"] as const,
-    token: useMemo(() => token(`corridor=${ids.corridor}`), [ids]),
-    pauseOnHidden: true,
-    autoCloseOnTerminal: false,
-    historyLimit: 50,
-  });
-  const connected = own.connectionStatus === "open";
+  const others = useLine({ channel: corridor, topic: "call", to: { corridor: ids.corridor } });
+  const connected = own.alive;
   useEffect(() => void (live.connected = connected), [connected, live]);
-  useEffect(() => own.messages.all.forEach((m) => hear(m.data as Note)), [own.messages.all, hear]);
-  useEffect(() => others.messages.all.forEach((m) => hearCall(m.data as Call)), [others.messages.all, hearCall]);
+  useEffect(() => own.heard.forEach((n) => hear(n as Note)), [own.heard, hear]);
+  useEffect(() => others.heard.forEach((c) => hearCall(c as Call)), [others.heard, hearCall]);
 
   const settle = useCallback(() => void offer(live.fiveId, "mechanical", null), [live, offer]);
   const clap = useCallback(() => {
